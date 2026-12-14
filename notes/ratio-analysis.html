@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比率分析｜財務分析學習站</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../">
+<main class="wrap">
+  <span class="step">第 1 步</span>
+  <h1>比率分析</h1>
+  <p class="lead">財報上的數字單獨看沒有意義。2025 年晨光咖啡淨利 5,920 萬元、星河科技 8,640 萬元，星河比較厲害嗎？晨光的營收可是星河的近兩倍。要把數字「相除」變成比率，才能跨公司、跨年度比較。</p>
+
+  <h2>先認識三張報表</h2>
+  <div class="grid">
+    <div class="card"><h3>損益表</h3><p>一段期間內<b>賺了多少</b>：營業收入 − 成本 − 費用 = 淨利。</p></div>
+    <div class="card"><h3>資產負債表</h3><p>某一天<b>有什麼、欠什麼</b>：資產 = 負債 + 權益。</p></div>
+    <div class="card"><h3>現金流量表</h3><p>一段期間內<b>現金從哪來、往哪去</b>：營業、投資、籌資。</p></div>
+  </div>
+
+  <h2>四大類比率</h2>
+  <p>每一類比率回答一個問題。下表的公式與範例數字，都和<a href="../lab.html">分析實驗室</a>用同一套計算。</p>
+  <div id="ratio-tables"></div>
+
+  <div class="note">📌 <b>本站的簡化：</b>資產負債表科目（資產、權益、應收帳款、存貨）一律用期末數。正式分析通常用「(期初 + 期末) ÷ 2」的平均數，因為損益表是整年的數字，資產負債表只是年底那一天。</div>
+
+  <h2>怎麼判斷高低？</h2>
+  <ol>
+    <li><b>跟自己比（趨勢分析）：</b>今年比去年好還是壞？例如應收帳款收現天數從 16 天變 37 天，就是警訊。</li>
+    <li><b>跟同業比：</b>咖啡店和晶片設計公司的毛利率本來就不同，要和同產業的公司比才有意義。</li>
+    <li><b>多個比率一起看：</b>單一比率會騙人。ROE 很高，可能只是借了很多錢（權益乘數高）。</li>
+  </ol>
+
+  <h2>小測驗</h2>
+  <details class="quiz">
+    <summary>Q1. 晨光咖啡 2025 年營業收入 680,000、營業成本 410,000，毛利率是多少？</summary>
+    <div class="ans">(680,000 − 410,000) ÷ 680,000 = <b>39.7%</b>。每賣 100 元咖啡，扣掉咖啡豆、牛奶與店員薪資等成本後剩約 40 元。</div>
+  </details>
+  <details class="quiz">
+    <summary>Q2. 星河科技流動比率 5.68 倍、晨光咖啡 1.59 倍。哪一家短期還債比較安全？為什麼晨光咖啡不必學星河？</summary>
+    <div class="ans">星河科技比較安全。但流動比率太高也代表大量現金閒置、沒有拿去創造報酬。餐飲業每天收現金、存貨周轉快，流動比率 1.2–1.5 倍通常就夠。</div>
+  </details>
+  <details class="quiz">
+    <summary>Q3. 速動比率為什麼要扣掉存貨？</summary>
+    <div class="ans">存貨要先賣掉、再收到錢才能還債，速度慢而且不一定賣得掉。扣掉存貨，看的是「不靠賣貨」的還債能力。</div>
+  </details>
+
+  <p style="margin-top:2rem"><a class="btn small" href="dupont.html">下一步：杜邦分析 →</a></p>
+</main>
+<script src="../assets/layout.js"></script>
+<script src="../data/companies.js"></script>
+<script src="../assets/finance.js"></script>
+<script>
+  // 依類別列出比率，範例數字取 2025 年兩家公司
+  const F = window.Finance;
+  const d2025 = SAMPLE_DATA.filter(d => d.year === 2025);
+  const groups = [...new Set(F.RATIOS.map(r => r.group))];
+  const questions = { '獲利能力': '公司會不會賺錢？', '經營效率': '資產用得有沒有效率？', '償債能力': '還不還得出債？', '現金流量': '賺的是不是真的錢？' };
+  document.getElementById('ratio-tables').innerHTML = groups.map(g => {
+    const rows = F.RATIOS.filter(r => r.group === g).map(r =>
+      `<tr><td><b>${r.name}</b><br><small>${r.tip}</small></td><td style="text-align:left">${r.formula}</td>` +
+      d2025.map(d => `<td>${F.fmt(r.calc(d), r.unit)}</td>`).join('') + '</tr>').join('');
+    return `<h3>${g}：${questions[g]}</h3><div class="table-scroll"><table><thead><tr><th>比率</th><th style="text-align:left">公式</th>` +
+      d2025.map(d => `<th>${d.company}<br>2025</th>`).join('') + `</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join('');
+</script>
+</body>
+</html>
