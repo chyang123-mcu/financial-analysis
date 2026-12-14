@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>現金流量分析｜財務分析學習站</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../">
+<main class="wrap">
+  <span class="step">第 3 步</span>
+  <h1>現金流量分析</h1>
+  <p class="lead">損益表的「淨利」是依權責發生制算出來的：東西賣出去就算收入，就算錢還沒收到。公司可能帳上很賺，戶頭卻沒錢。所以要看現金流量表。</p>
+
+  <h2>三種現金流</h2>
+  <div class="grid">
+    <div class="card"><h3>營業活動</h3><p>本業收到與付出的現金：賣咖啡收的錢、付給供應商和員工的錢。<b>健康的公司應該長期為正。</b></p></div>
+    <div class="card"><h3>投資活動</h3><p>買賣長期資產：開新店、買機器（資本支出）。<b>成長中的公司通常為負。</b></p></div>
+    <div class="card"><h3>籌資活動</h3><p>和股東、銀行之間的往來：借款、還款、發股利。<b>為正代表向外拿錢。</b></p></div>
+  </div>
+  <div class="formula">期初現金 ＋ 營業 ＋ 投資 ＋ 籌資 ＝ 期末現金</div>
+
+  <h2>三個必看指標</h2>
+  <table>
+    <thead><tr><th>指標</th><th style="text-align:left">公式</th><th style="text-align:left">怎麼看</th></tr></thead>
+    <tbody>
+      <tr><td>盈餘品質</td><td style="text-align:left">營業現金流 ÷ 淨利</td><td style="text-align:left">大於 1 代表獲利都有收到現金；長期低於 0.8 要追查原因。</td></tr>
+      <tr><td>自由現金流量</td><td style="text-align:left">營業現金流 − 資本支出</td><td style="text-align:left">可以拿來發股利、還債的錢。連年為負就得靠借錢。</td></tr>
+      <tr><td>現金流量比率</td><td style="text-align:left">營業現金流 ÷ 流動負債</td><td style="text-align:left">靠本業現金還短期債的能力。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>為什麼淨利和現金會不一樣？</h2>
+  <p>最常見的原因是<b>營運資金</b>的變動：</p>
+  <ul>
+    <li><b>應收帳款增加：</b>收入已入帳，錢還沒收到 → 現金比淨利少。</li>
+    <li><b>存貨增加：</b>付錢買了貨但還沒賣掉 → 現金比淨利少。</li>
+    <li><b>折舊：</b>是費用但不用付現金 → 現金比淨利多。</li>
+  </ul>
+
+  <h2>兩家公司的現金流</h2>
+  <div class="table-scroll"><table id="cf-table"></table></div>
+  <div class="note">🔍 <b>發現異狀：</b>晨光咖啡 2025 年淨利創新高，營業現金流卻從 72,000 掉到 22,200 千元，盈餘品質只剩 0.38。再加上大舉開店，自由現金流量變負，只好向銀行借 4,000 萬元。錢到底去哪了？到<a href="../case.html">偵探任務</a>找答案。</div>
+
+  <h2>小測驗</h2>
+  <details class="quiz">
+    <summary>Q1. 星河科技 2025 年營業現金流 102,400、資本支出 28,000，自由現金流量是多少？</summary>
+    <div class="ans">102,400 − 28,000 = <b>74,400 千元</b>。它拿其中 50,000 發股利，剩下的留在公司，所以現金越來越多。</div>
+  </details>
+  <details class="quiz">
+    <summary>Q2. 一家新創公司營業現金流為負、投資現金流為負、籌資現金流為正。這是什麼狀況？</summary>
+    <div class="ans">本業還沒賺到錢，又在投資設備，資金全靠股東增資或借款。新創常見，但要注意燒錢速度和還能撐多久。</div>
+  </details>
+
+  <p style="margin-top:2rem"><a class="btn small" href="dupont.html">← 杜邦分析</a>　<a class="btn small" href="../lab.html">下一步：分析實驗室 →</a></p>
+</main>
+<script src="../assets/layout.js"></script>
+<script src="../data/companies.js"></script>
+<script src="../assets/finance.js"></script>
+<script>
+  const F = window.Finance;
+  const rows = [
+    ['本期淨利', d => F.money(d.net_income)],
+    ['營業活動現金流量', d => F.money(d.cfo)],
+    ['投資活動現金流量', d => F.money(d.cfi)],
+    ['籌資活動現金流量', d => F.money(d.cff)],
+    ['盈餘品質', d => F.fmt(d.cfo / d.net_income, '倍')],
+    ['自由現金流量', d => F.money(d.cfo - d.capex)],
+  ];
+  document.getElementById('cf-table').innerHTML =
+    '<thead><tr><th>千元</th>' + SAMPLE_DATA.map(d => `<th>${d.company}<br>${d.year}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(([label, f]) => `<tr><td>${label}</td>${SAMPLE_DATA.map(d => {
+      const v = f(d);
+      // 投資、籌資為負是正常的，只標出營業現金流、自由現金流為負與盈餘品質偏低
+      const neg = (['營業活動現金流量', '自由現金流量'].includes(label) && v.startsWith('-')) || (label === '盈餘品質' && d.cfo / d.net_income < 0.8);
+      return `<td class="${neg ? 'down' : ''}">${v}</td>`;
+    }).join('')}</tr>`).join('') + '</tbody>';
+</script>
+</body>
+</html>

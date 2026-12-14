@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>杜邦分析｜財務分析學習站</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../">
+<main class="wrap">
+  <span class="step">第 2 步</span>
+  <h1>杜邦分析</h1>
+  <p class="lead">2025 年晨光咖啡的 ROE 是 26.1%，星河科技只有 17.7%。可是星河的淨利率高達 24%，晨光只有 8.7%。這是怎麼回事？杜邦分析可以拆開來看。</p>
+
+  <h2>ROE 拆成三個因子</h2>
+  <div class="formula">ROE ＝ 淨利率 × 總資產周轉率 × 權益乘數</div>
+  <div class="formula" style="font-weight:400">淨利 ÷ 權益 ＝ (淨利 ÷ 營收) × (營收 ÷ 資產) × (資產 ÷ 權益)</div>
+  <p>中間的「營收」和「資產」上下約分，就回到 淨利 ÷ 權益。三個因子分別代表：</p>
+  <div class="grid">
+    <div class="card"><h3>① 淨利率</h3><p><b>賺得多不多：</b>每 100 元營收留下多少淨利。靠品牌、技術、定價能力。</p></div>
+    <div class="card"><h3>② 總資產周轉率</h3><p><b>轉得快不快：</b>每 1 元資產一年能做出多少生意。靠薄利多銷、翻桌率。</p></div>
+    <div class="card"><h3>③ 權益乘數</h3><p><b>借錢多不多：</b>資產中有多少是借來的。槓桿會放大報酬，也放大風險。</p></div>
+  </div>
+
+  <h2>動手比較</h2>
+  <div class="controls">
+    <span>年度：</span>
+    <div class="seg" id="years"></div>
+  </div>
+  <div id="trees"></div>
+
+  <div class="note">🔍 <b>看出來了嗎？</b>星河科技走「高毛利、低周轉」路線，資產裡一大半是閒置現金，所以周轉率只有 0.65 次；晨光咖啡走「薄利多銷」，周轉率 1.5 次以上，再加上借款讓權益乘數接近 2 倍，ROE 反而比較高。<br>但 ROE 高不代表一定比較好：借款越多，景氣不好時風險越大。</div>
+
+  <h2>小測驗</h2>
+  <details class="quiz">
+    <summary>Q1. 某公司淨利率 5%、總資產周轉率 2 次、權益乘數 3 倍，ROE 是多少？</summary>
+    <div class="ans">5% × 2 × 3 = <b>30%</b>。注意它有三分之二的資產是借來的（權益乘數 3 倍 = 負債比率約 67%）。</div>
+  </details>
+  <details class="quiz">
+    <summary>Q2. 晨光咖啡 2023 到 2025 年 ROE 從 22.5% 升到 26.1%，主要是哪個因子推動？</summary>
+    <div class="ans">淨利率從 7.2% 升到 8.7% 是主因；周轉率（1.56 → 1.53）和權益乘數（2.00 → 1.96）大致持平。不過下一步的現金流量分析會發現，2025 年的「獲利」有問題。</div>
+  </details>
+  <details class="quiz">
+    <summary>Q3. 如果星河科技想把 ROE 拉高，可以怎麼做？</summary>
+    <div class="ans">例如把閒置現金發還股東（買回庫藏股或多發股利），資產和權益同時變小，周轉率上升，ROE 就會提高。也可以適度舉債，但要評估風險。</div>
+  </details>
+
+  <p style="margin-top:2rem"><a class="btn small" href="ratio-analysis.html">← 比率分析</a>　<a class="btn small" href="cash-flow.html">下一步：現金流量分析 →</a></p>
+</main>
+<script src="../assets/layout.js"></script>
+<script src="../data/companies.js"></script>
+<script src="../assets/finance.js"></script>
+<script>
+  const F = window.Finance;
+  const years = [...new Set(SAMPLE_DATA.map(d => d.year))];
+  let year = years[years.length - 1];
+  function tree(d) {
+    const r = F.calcAll(d);
+    return `<div class="card" style="margin:1rem 0"><h3>${d.company}　${d.year}</h3>
+      <div class="dupont">
+        <div class="box result">ROE<b>${F.fmt(r.roe, '%')}</b></div><span class="op">＝</span>
+        <div class="box">淨利率<b>${F.fmt(r.netMargin, '%')}</b><small>${F.money(d.net_income)} ÷ ${F.money(d.revenue)}</small></div><span class="op">×</span>
+        <div class="box">總資產周轉率<b>${r.assetTurnover.toFixed(2)} 次</b><small>${F.money(d.revenue)} ÷ ${F.money(d.total_assets)}</small></div><span class="op">×</span>
+        <div class="box">權益乘數<b>${r.equityMultiplier.toFixed(2)} 倍</b><small>${F.money(d.total_assets)} ÷ ${F.money(d.equity)}</small></div>
+      </div></div>`;
+  }
+  function render() {
+    document.getElementById('years').innerHTML = years.map(y => `<button class="${y === year ? 'on' : ''}" data-y="${y}">${y}</button>`).join('');
+    document.getElementById('trees').innerHTML = SAMPLE_DATA.filter(d => d.year === year).map(tree).join('');
+  }
+  document.getElementById('years').addEventListener('click', e => { if (e.target.dataset.y) { year = +e.target.dataset.y; render(); } });
+  render();
+</script>
+</body>
+</html>

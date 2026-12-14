@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>偵探任務｜財務分析學習站</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .choices { display: flex; flex-direction: column; gap: .5rem; margin-top: .6rem; }
+  .choices button { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: .55rem .8rem; cursor: pointer; font-size: .98rem; }
+  .choices button:hover { border-color: var(--navy-2); }
+  .choices button.right { background: #e9f6ef; border-color: var(--good); }
+  .choices button.wrong { background: #fdecea; border-color: var(--bad); }
+  .feedback { margin-top: .6rem; }
+  .clue { display: none; }
+  .clue.show { display: block; }
+  .score { font-weight: 700; color: var(--navy); }
+</style>
+</head>
+<body data-root="./">
+<main class="wrap">
+  <span class="step">第 5 步</span>
+  <h1>偵探任務：晨光咖啡的錢去哪了？</h1>
+  <p class="lead">你是銀行的授信分析師。晨光咖啡來申請一筆新的 5,000 萬元貸款，老闆說：「我們營收成長兩成、ROE 26%，史上最好的一年！」請用財報找出線索，決定要不要借。</p>
+
+  <div class="card">
+    <h3>📋 老闆給你看的成績單</h3>
+    <div class="table-scroll"><table id="summary"></table></div>
+  </div>
+
+  <div id="steps"></div>
+  <p>答對 <span class="score" id="score">0</span> / <span id="total"></span> 題。　<a href="lab.html?company=晨光咖啡&year=2025">到實驗室看完整數字 →</a></p>
+</main>
+<script src="assets/layout.js"></script>
+<script src="data/companies.js"></script>
+<script src="assets/finance.js"></script>
+<script>
+  const F = window.Finance;
+  const s = SAMPLE_DATA.filter(d => d.company === '晨光咖啡');
+  const [y23, y24, y25] = s;
+  const r24 = F.calcAll(y24), r25 = F.calcAll(y25);
+  const pct = (a, b) => ((a / b - 1) * 100).toFixed(0) + '%';
+
+  document.getElementById('summary').innerHTML =
+    '<thead><tr><th>千元</th><th>2024</th><th>2025</th><th>變動</th></tr></thead><tbody>' +
+    [['營業收入', 'revenue'], ['本期淨利', 'net_income']].map(([l, k]) =>
+      `<tr><td>${l}</td><td>${F.money(y24[k])}</td><td>${F.money(y25[k])}</td><td class="up">+${pct(y25[k], y24[k])}</td></tr>`).join('') +
+    `<tr><td>ROE</td><td>${F.fmt(r24.roe, '%')}</td><td>${F.fmt(r25.roe, '%')}</td><td class="up">▲</td></tr></tbody>`;
+
+  const steps = [
+    {
+      title: '線索 1：獲利有沒有變成現金？',
+      show: `營業活動現金流量：2024 年 ${F.money(y24.cfo)} → 2025 年 <b>${F.money(y25.cfo)}</b> 千元。<br>盈餘品質（營業現金流 ÷ 淨利）：${F.fmt(r24.cfoToNi, '倍')} → <b>${F.fmt(r25.cfoToNi, '倍')}</b>`,
+      q: '淨利增加了，營業現金流卻少了快七成。最先該懷疑什麼？',
+      options: [
+        ['折舊費用大增', false, '折舊是不用付現的費用，增加只會讓現金流「多於」淨利，方向剛好相反。'],
+        ['錢卡在應收帳款或存貨裡', true, '沒錯！收入入帳了但錢沒收回來，或是付錢買了貨還沒賣掉，現金就會比淨利少。'],
+        ['公司付了太多股利', false, '股利屬於籌資活動，不會影響營業活動現金流量。'],
+      ],
+    },
+    {
+      title: '線索 2：應收帳款',
+      show: `營收成長 ${pct(y25.revenue, y24.revenue)}，應收帳款卻從 ${F.money(y24.receivables)} 變成 <b>${F.money(y25.receivables)}</b>，成長 <b>${pct(y25.receivables, y24.receivables)}</b>。<br>應收帳款收現天數：${F.fmt(r24.arDays, '天')} → <b>${F.fmt(r25.arDays, '天')}</b>`,
+      q: '咖啡店大多當場收現金。應收帳款暴增，下一步最該查什麼？',
+      options: [
+        ['再多開幾家店', false, '開店是經營決策，不是查帳的方法。'],
+        ['查應收帳款是誰欠的、欠多久（帳齡分析）', true, '對！要看新增的應收帳款集中在哪些客戶、有沒有逾期，甚至是不是關係企業。老闆說的「企業團購客戶」是重點調查對象。'],
+        ['看咖啡豆價格有沒有上漲', false, '豆價影響的是成本與毛利，和應收帳款無關。'],
+      ],
+    },
+    {
+      title: '線索 3：存貨',
+      show: `存貨從 ${F.money(y24.inventory)} 增加到 <b>${F.money(y25.inventory)}</b> 千元（+${pct(y25.inventory, y24.inventory)}），存貨周轉天數 ${F.fmt(r24.invDays, '天')} → <b>${F.fmt(r25.invDays, '天')}</b>。`,
+      q: '存貨成長遠快於營收，可能代表什麼？',
+      options: [
+        ['貨賣得比以前慢，或是進了太多貨', true, '正確。咖啡豆、烘焙食品放久會過期，可能之後要認列存貨跌價損失，今年的獲利就被高估了。'],
+        ['公司生意太好，貨都賣光了', false, '如果賣光了，存貨應該減少，不會大增。'],
+        ['和現金流量無關', false, '買存貨要付現金，存貨增加正是現金流變少的原因之一。'],
+      ],
+    },
+    {
+      title: '線索 4：錢從哪裡補？',
+      show: `資本支出 ${F.money(y25.capex)} 千元，自由現金流量 <b>${F.money(r25.fcf)}</b> 千元。<br>長期借款從 ${F.money(y24.long_debt)} 增加到 <b>${F.money(y25.long_debt)}</b> 千元，現金從 ${F.money(y24.cash)} 降到 <b>${F.money(y25.cash)}</b> 千元。`,
+      q: '綜合四條線索，你會怎麼回覆這筆 5,000 萬元的貸款？',
+      options: [
+        ['ROE 26% 很棒，立刻核准', false, '只看獲利會被騙！今年的獲利大多沒有收到現金，公司已經在借錢補洞。'],
+        ['先暫緩：要求提供應收帳款帳齡表、前十大客戶與期後收款證明，再決定', true, '專業的判斷！先確認應收帳款收得回來、存貨賣得掉，再評估還款能力。必要時可以要求擔保或縮小額度。'],
+        ['直接拒絕，這家公司一定做假帳', false, '線索指向風險，但還不能斷定是舞弊。也可能只是賒銷政策放寬。偵探要有證據再下結論。'],
+      ],
+    },
+  ];
+
+  let score = 0;
+  document.getElementById('total').textContent = steps.length;
+  document.getElementById('steps').innerHTML = steps.map((st, i) => `
+    <section class="card clue ${i === 0 ? 'show' : ''}" id="step${i}" style="margin:1rem 0">
+      <h3>${st.title}</h3>
+      <p>${st.show}</p>
+      <p><b>❓ ${st.q}</b></p>
+      <div class="choices">${st.options.map((o, j) => `<button data-s="${i}" data-o="${j}">${o[0]}</button>`).join('')}</div>
+      <div class="feedback"></div>
+    </section>`).join('') +
+    `<section class="card clue" id="done" style="margin:1rem 0"><h3>🕵️ 結案報告</h3>
+      <p>晨光咖啡 2025 年帳面獲利亮眼，但營收成長主要來自<b>賒銷</b>，應收帳款與存貨吃掉了大部分現金，擴店資金只好靠借款。這種「有獲利、沒現金」的公司，一旦客戶付不出錢，很快就會周轉不靈。</p>
+      <p><b>偵探守則：</b>看到獲利成長，一定要對照現金流量表，再檢查應收帳款與存貨是否同步暴增。</p></section>`;
+
+  document.getElementById('steps').addEventListener('click', e => {
+    const b = e.target.closest('button[data-s]');
+    if (!b) return;
+    const i = +b.dataset.s, st = steps[i], o = st.options[+b.dataset.o];
+    const sec = document.getElementById('step' + i);
+    if (sec.dataset.answered) return;
+    sec.dataset.answered = '1';
+    if (o[1]) score++;
+    document.getElementById('score').textContent = score;
+    sec.querySelectorAll('button').forEach((btn, j) => {
+      if (st.options[j][1]) btn.classList.add('right');
+      else if (btn === b) btn.classList.add('wrong');
+    });
+    sec.querySelector('.feedback').innerHTML = `<div class="${o[1] ? 'ok' : 'flag high'}">${o[1] ? '✅ ' : '❌ '}${o[2]}</div>`;
+    const next = document.getElementById(i + 1 < steps.length ? 'step' + (i + 1) : 'done');
+    next.classList.add('show');
+    next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+</script>
+</body>
+</html>

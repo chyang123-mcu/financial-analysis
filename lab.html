@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分析實驗室｜財務分析學習站</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-root="./">
+<main class="wrap">
+  <span class="step">第 4 步</span>
+  <h1>分析實驗室</h1>
+  <p class="lead">選一家範例公司和年度，所有比率、杜邦分析與警訊會自動算好。也可以切到「自己輸入」，填入任何一家公司的數字。</p>
+
+  <div class="controls">
+    <div class="seg" id="mode">
+      <button data-m="sample" class="on">範例公司</button>
+      <button data-m="custom">自己輸入</button>
+    </div>
+    <span id="sample-controls">
+      <select id="company" aria-label="公司"></select>
+      <select id="year" aria-label="年度"></select>
+    </span>
+  </div>
+
+  <section id="custom-box" class="card" hidden>
+    <h3>輸入財報數字（單位自訂，所有欄位同一單位即可）</h3>
+    <p class="meta" style="color:var(--muted)">合計數（營業利益、淨利、資產總計、權益等）會自動算出；所得稅以稅前淨利的 20% 估算。預設值是目前選的範例公司。</p>
+    <div class="input-grid" id="inputs"></div>
+  </section>
+
+  <h2>財務報表摘要</h2>
+  <div class="table-scroll"><table id="statements"></table></div>
+
+  <h2>杜邦分析</h2>
+  <div id="dupont"></div>
+
+  <h2>財務比率</h2>
+  <p style="color:var(--muted)">箭頭是和前一年相比：<span class="up">▲／▼ 綠色</span>代表變好，<span class="down">紅色</span>代表變差。</p>
+  <div id="ratios"></div>
+
+  <h2>🔍 偵探警訊</h2>
+  <div id="flags"></div>
+</main>
+<script src="assets/layout.js"></script>
+<script src="data/companies.js"></script>
+<script src="assets/finance.js"></script>
+<script>
+  const F = window.Finance;
+  const L = window.FIELD_LABELS;
+  const INPUT_KEYS = ['revenue', 'cogs', 'opex', 'interest', 'cash', 'receivables', 'inventory', 'other_ca', 'ppe', 'other_nca', 'current_liab', 'long_debt', 'cfo', 'cfi', 'cff', 'capex'];
+  const state = { mode: 'sample', company: SAMPLE_DATA[0].company, year: 2025, custom: null };
+
+  // 由基本欄位推出合計數（和 data 產生時的規則相同）
+  function derive(b) {
+    const d = { ...b };
+    d.op_income = d.revenue - d.cogs - d.opex;
+    d.pretax = d.op_income - d.interest;
+    d.tax = Math.round(Math.max(d.pretax, 0) * 0.2);
+    d.net_income = d.pretax - d.tax;
+    d.current_assets = d.cash + d.receivables + d.inventory + d.other_ca;
+    d.total_assets = d.current_assets + d.ppe + d.other_nca;
+    d.total_liab = d.current_liab + d.long_debt;
+    d.equity = d.total_assets - d.total_liab;
+    return d;
+  }
+
+  const companies = [...new Set(SAMPLE_DATA.map(d => d.company))];
+  const $ = id => document.getElementById(id);
+  $('company').innerHTML = companies.map(c => `<option>${c}</option>`).join('');
+
+  function seriesOf(company) { return SAMPLE_DATA.filter(d => d.company === company).sort((a, b) => a.year - b.year); }
+
+  function renderYearOptions() {
+    const ys = seriesOf(state.company).map(d => d.year);
+    if (!ys.includes(state.year)) state.year = ys[ys.length - 1];
+    $('year').innerHTML = ys.map(y => `<option ${y === state.year ? 'selected' : ''}>${y}</option>`).join('');
+  }
+
+  function current() {
+    if (state.mode === 'custom') return { cols: [state.custom], d: state.custom, prev: null };
+    const s = seriesOf(state.company);
+    const i = s.findIndex(d => d.year === state.year);
+    return { cols: s, d: s[i], prev: i > 0 ? s[i - 1] : null };
+  }
+
+  function renderStatements(cols, d) {
+    const sections = [
+      ['損益表', ['revenue', 'cogs', 'opex', 'op_income', 'interest', 'pretax', 'tax', 'net_income'], ['op_income', 'net_income']],
+      ['資產負債表', ['cash', 'receivables', 'inventory', 'other_ca', 'current_assets', 'ppe', 'other_nca', 'total_assets', 'current_liab', 'long_debt', 'total_liab', 'equity'], ['current_assets', 'total_assets', 'total_liab', 'equity']],
+      ['現金流量表', ['cfo', 'cfi', 'cff', 'capex'], ['cfo']],
+    ];
+    const head = '<thead><tr><th>科目</th>' + cols.map(c => `<th>${c.year ? c.year + (c === d ? ' ◀' : '') : '自訂'}</th>`).join('') + '</tr></thead>';
+    const body = sections.map(([title, keys, totals]) =>
+      `<tr><td colspan="${cols.length + 1}" style="background:#e7edf6;font-weight:700">${title}</td></tr>` +
+      keys.map(k => `<tr class="${totals.includes(k) ? 'subtotal' : ''}"><td>${L[k]}</td>${cols.map(c => `<td>${F.money(c[k])}</td>`).join('')}</tr>`).join('')
+    ).join('');
+    $('statements').innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+
+  function renderDupont(d) {
+    const r = F.calcAll(d);
+    $('dupont').innerHTML = `<div class="dupont">
+      <div class="box result">ROE<b>${F.fmt(r.roe, '%')}</b></div><span class="op">＝</span>
+      <div class="box">淨利率<b>${F.fmt(r.netMargin, '%')}</b></div><span class="op">×</span>
+      <div class="box">總資產周轉率<b>${F.fmt(r.assetTurnover, '次')}</b></div><span class="op">×</span>
+      <div class="box">權益乘數<b>${F.fmt(r.equityMultiplier, '倍')}</b></div></div>`;
+  }
+
+  function renderRatios(d, prev) {
+    const r = F.calcAll(d), p = prev ? F.calcAll(prev) : null;
+    const groups = [...new Set(F.RATIOS.map(x => x.group))];
+    $('ratios').innerHTML = groups.map(g => `<h3>${g}</h3><div class="grid">` + F.RATIOS.filter(x => x.group === g).map(x => {
+      let trend = '';
+      if (p && r[x.key] !== null && p[x.key] !== null && x.good !== 'mid') {
+        const diff = r[x.key] - p[x.key];
+        if (Math.abs(diff) > 1e-9) {
+          const better = x.good === 'high' ? diff > 0 : diff < 0;
+          trend = `<span class="${better ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} 去年 ${F.fmt(p[x.key], x.unit)}</span>`;
+        }
+      }
+      return `<div class="card ratio-card"><div>${x.name}</div><div class="val">${F.fmt(r[x.key], x.unit)}</div>
+        <div class="trend">${trend}</div><div class="meta">${x.formula}<br>${x.tip}</div></div>`;
+    }).join('') + '</div>').join('');
+  }
+
+  function renderFlags(d, prev) {
+    const flags = F.redFlags(d, prev);
+    $('flags').innerHTML = flags.length
+      ? flags.map(f => `<div class="flag ${f.level}"><strong>${f.level === 'high' ? '🚨' : '⚠️'} ${f.title}</strong>${f.text}</div>`).join('')
+      : '<div class="ok">✅ 沒有發現明顯警訊。' + (prev ? '' : '（沒有前一年資料，未比較成長率。）') + '</div>';
+  }
+
+  function renderInputs() {
+    $('inputs').innerHTML = INPUT_KEYS.map(k => `<label>${L[k]}<input type="number" data-k="${k}" value="${state.custom[k]}"></label>`).join('');
+  }
+
+  function render() {
+    $('sample-controls').hidden = state.mode !== 'sample';
+    $('custom-box').hidden = state.mode !== 'custom';
+    const { cols, d, prev } = current();
+    renderStatements(cols, d);
+    renderDupont(d);
+    renderRatios(d, prev);
+    renderFlags(d, prev);
+  }
+
+  $('mode').addEventListener('click', e => {
+    const m = e.target.dataset.m;
+    if (!m) return;
+    if (m === 'custom' && !state.custom) {
+      // 以目前選的範例公司當預設值
+      const base = current().d;
+      state.custom = derive(Object.fromEntries(INPUT_KEYS.map(k => [k, base[k]])));
+      renderInputs();
+    }
+    state.mode = m;
+    [...$('mode').children].forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    render();
+  });
+  $('company').addEventListener('change', e => { state.company = e.target.value; renderYearOptions(); render(); });
+  $('year').addEventListener('change', e => { state.year = +e.target.value; render(); });
+  $('inputs').addEventListener('input', e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    const base = Object.fromEntries(INPUT_KEYS.map(key => [key, state.custom[key]]));
+    base[k] = parseFloat(e.target.value) || 0;
+    state.custom = derive(base);
+    render();
+  });
+
+  // 支援網址參數，例如 lab.html?company=晨光咖啡&year=2025
+  const q = new URLSearchParams(location.search);
+  if (companies.includes(q.get('company'))) state.company = q.get('company');
+  if (q.get('year')) state.year = +q.get('year');
+  $('company').value = state.company;
+  renderYearOptions();
+  render();
+</script>
+</body>
+</html>

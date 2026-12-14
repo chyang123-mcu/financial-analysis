@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>財務分析學習站</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-root="./">
+<section class="hero">
+  <div class="wrap">
+    <h1>看懂財報，像偵探一樣找線索</h1>
+    <p class="lead">從三張財務報表出發，學會比率分析、杜邦分析與現金流量分析，<br>再用互動實驗室親手算一次，最後挑戰偵探任務。</p>
+    <p><a class="btn" href="notes/ratio-analysis.html">開始學習</a>　<a class="btn ghost" href="lab.html">直接進實驗室</a></p>
+  </div>
+</section>
+<main class="wrap">
+  <h2>學習路線</h2>
+  <div class="grid">
+    <a class="card" href="notes/ratio-analysis.html">
+      <span class="step">第 1 步</span>
+      <h3>比率分析</h3>
+      <p>獲利、效率、償債、現金流量四大類比率，各自回答什麼問題？</p>
+    </a>
+    <a class="card" href="notes/dupont.html">
+      <span class="step">第 2 步</span>
+      <h3>杜邦分析</h3>
+      <p>把 ROE 拆成淨利率 × 資產周轉率 × 權益乘數，看出公司靠什麼賺錢。</p>
+    </a>
+    <a class="card" href="notes/cash-flow.html">
+      <span class="step">第 3 步</span>
+      <h3>現金流量分析</h3>
+      <p>獲利不等於現金。學會看營業、投資、籌資三種現金流。</p>
+    </a>
+    <a class="card" href="lab.html">
+      <span class="step">第 4 步</span>
+      <h3>分析實驗室</h3>
+      <p>選一家公司、一個年度，所有比率自動算好，也能輸入自己的數字。</p>
+    </a>
+    <a class="card" href="case.html">
+      <span class="step">第 5 步</span>
+      <h3>偵探任務</h3>
+      <p>晨光咖啡營收大成長，為什麼現金反而變少？一步步找出答案。</p>
+    </a>
+  </div>
+
+  <h2>範例公司（虛構）</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>☕ 晨光咖啡</h3>
+      <p><span class="tag">連鎖餐飲</span><span class="tag">低毛利、高周轉</span></p>
+      <p>全台連鎖咖啡店，2023–2025 年營收快速成長，近年開始擴大企業團購客戶。</p>
+    </div>
+    <div class="card">
+      <h3>🔭 星河科技</h3>
+      <p><span class="tag">IC 設計</span><span class="tag">高毛利、現金多</span></p>
+      <p>無晶圓廠的晶片設計公司，幾乎沒有借款，現金占資產一半以上。</p>
+    </div>
+  </div>
+
+  <h2>下載與延伸</h2>
+  <div class="grid">
+    <a class="card" href="data/sample_companies.csv" download>
+      <h3>📄 範例資料 CSV</h3>
+      <p>兩家公司三年的損益表、資產負債表、現金流量表，可直接用 Excel 開啟。</p>
+    </a>
+    <a class="card" href="https://github.com/chyang123-mcu/financial-analysis/tree/main/analysis">
+      <h3>🐍 Python / Excel 範例</h3>
+      <p><code>analysis/</code> 資料夾裡有計算全部比率的 Python 腳本，以及對應的 Excel 公式。</p>
+    </a>
+  </div>
+</main>
+<script src="assets/layout.js"></script>
+</body>
+</html>
